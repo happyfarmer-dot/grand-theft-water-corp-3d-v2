@@ -1,0 +1,10 @@
+{
+  "name": "自來水公司3D大亂鬥：罪惡營業處 v2.0",
+  "short_name": "罪惡營業處 3D",
+  "description": "Grand Theft Water Corp 3D v2.0 — 台灣自來水公司惡搞 3D 開放沙盒動作遊戲（Vite + Three.js + Rapier3D）",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1220",
+  "theme_color": "#0284c7"
+}

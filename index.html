@@ -3,248 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>自來水公司3D大亂鬥：罪惡營業處 | Grand Theft Water Corp 3D</title>
-  <meta name="description" content="受《俠盜獵車手（GTA）》系列啟發的 3D 沙盒動作惡搞網頁遊戲：自來水公司3D大亂鬥：罪惡營業處（Grand Theft Water Corp 3D）" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Chakra+Petch:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3" />
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-      "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
-    }
-  }
-  </script>
+  <title>自來水公司3D大亂鬥：罪惡營業處 v2.0 | Grand Theft Water Corp 3D</title>
+  <meta name="description" content="GTA 手機版質感 3D 沙盒動作惡搞網頁遊戲：Vite + TypeScript + Three.js PBR + Rapier3D WASM + CC0 3D 骨骼模型" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230284c7'/%3E%3Cpath d='M32 10C22 25 16 33 16 42a16 16 0 0 0 32 0c0-9-6-17-16-32z' fill='%2338bdf8' stroke='%23facc15' stroke-width='3'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Chakra+Petch:wght@700&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <!-- Debug Failsafe: 僅在發生 JS 執行期錯誤時彈出紅色錯誤訊息框 -->
-  <div id="debug-error-banner">
-    <h2>⚠️ 偵測到遊戲執行錯誤（Debug Failsafe）</h2>
-    <div id="debug-error-text"></div>
-    <button class="mini-btn" style="margin-top:10px;" onclick="document.getElementById('debug-error-banner').classList.remove('show')">關閉提示</button>
+  <!-- Full-Bleed 3D WebGL Canvas -->
+  <canvas id="game-canvas" role="img" aria-label="自來水公司3D大亂鬥：罪惡營業處 3D 開放世界畫面"></canvas>
+
+  <!-- GTA Classic Cross-Fading Loading Screen -->
+  <div id="loading-screen">
+    <div class="loading-bg-slide active" style="background-image: url('./assets/textures/loading-1.jpg');"></div>
+    <div class="loading-bg-slide" style="background-image: url('./assets/textures/loading-2.jpg');"></div>
+    <div class="loading-vignette"></div>
+
+    <div class="loading-header">
+      <div class="loading-logo">
+        <span class="eyebrow">GRAND THEFT WATER CORP.</span>
+        <h1>💧 自來水公司 3D 大亂鬥<br />罪惡營業處</h1>
+      </div>
+      <span class="version-pill">v2.0 M1 ENGINE</span>
+    </div>
+
+    <div class="loading-footer">
+      <p id="loading-tip"></p>
+      <div class="loading-bar-row">
+        <div class="loading-bar-wrap">
+          <div class="loading-bar-track">
+            <div id="loading-bar-fill"></div>
+          </div>
+          <div id="loading-status">正在啟動引擎...</div>
+        </div>
+        <button id="btn-start-game" type="button">▶ 進入罪惡營業處</button>
+      </div>
+    </div>
   </div>
-  <script>
-    (function () {
-      function showRuntimeError(msg) {
-        var banner = document.getElementById('debug-error-banner');
-        var textEl = document.getElementById('debug-error-text');
-        if (banner && textEl) {
-          textEl.textContent += (textEl.textContent ? '\n\n' : '') + msg;
-          banner.classList.add('show');
-        }
-      }
-      window.addEventListener('error', function (e) {
-        var info = (e.message || 'Unknown Error') +
-          (e.filename ? '\n檔案: ' + e.filename : '') +
-          (e.lineno ? ' (行號: ' + e.lineno + ':' + (e.colno || 0) + ')' : '');
-        showRuntimeError(info);
-      });
-      window.addEventListener('unhandledrejection', function (e) {
-        var reason = e.reason && (e.reason.stack || e.reason.message || String(e.reason));
-        showRuntimeError('Promise 錯誤:\n' + reason);
-      });
-    })();
-  </script>
 
-  <!-- 滿版 3D WebGL Canvas (z-index: 1) -->
-  <canvas id="game-canvas"></canvas>
-
-  <!-- 螢幕暗角特效層（完全透明） -->
-  <div id="screen-fx"></div>
-
-  <!-- 3D->2D 浮動對話氣泡與分數層 -->
-  <div id="floating-labels"></div>
-
-  <!-- 主 HUD 層（背景完全透明，pointer-events: none） -->
+  <!-- Main GTA Mobile HUD Layer -->
   <div id="hud-layer">
-    <!-- 頂部三欄式 Flexbox 自適應資訊列 -->
-    <div id="top-hud-bar">
-      <!-- 左欄：精簡標題徽章 + 迷你圓形雷達 + 桌面版可收合教學 -->
-      <div id="top-left-hud">
-        <div class="game-badge">
-          <h1>
-            💧 自來水3D大亂鬥
-            <span class="sub-en">GTWC</span>
-          </h1>
-          <div class="location-tag">
-            <span id="zone-indicator">🏢 室內營業大廳</span>
-          </div>
-        </div>
-
-        <!-- 圓形雷達小地圖固定於左上角標題下方，絕不與左下搖桿重疊 -->
-        <div id="radar-container">
-          <div id="stealth-status-pill">🕵️ 消星：8.0s</div>
+    <div class="hud-top-row">
+      <!-- Top-Left Rotating Circular GTA Radar -->
+      <div class="radar-cluster">
+        <div class="radar-frame">
           <canvas id="radar-canvas" width="160" height="160"></canvas>
+          <div id="radar-north-tag">N</div>
         </div>
-
-        <!-- 桌面版操作指南（手機 max-width: 1024px 預設隱藏） -->
-        <div id="controls-help-panel">
-          <div class="help-header" id="toggle-help-btn">
-            <span>🎮 操作指南（點擊收合）</span>
-            <span id="help-arrow">▼</span>
-          </div>
-          <div class="help-body">
-            <div><span class="key-pill">WASD</span>移動/駕駛 <span class="key-pill">Space</span>跳躍/甩尾</div>
-            <div><span class="key-pill">左鍵</span>攻擊/射擊 <span class="key-pill">按住 Q</span>武器輪盤</div>
-            <div><span class="key-pill">F</span>搶車/下車/支線 <span class="key-pill">E</span>咖啡超頻/引爆C4</div>
-            <div style="color:#38bdf8;margin-top:2px;">⚡ 打破【飲水機】再砸【電腦】觸發全場感電！</div>
-            <div class="quick-action-row">
-              <button class="mini-btn" id="btn-add-star">⭐ +1星</button>
-              <button class="mini-btn" id="btn-clear-star">🕊️ 消星</button>
-            </div>
-          </div>
-        </div>
+        <div id="hud-zone-label">🚜 工務材料場＆特技廣場</div>
       </div>
 
-      <!-- 中欄：FM 98.7 廣播跑馬燈 + 支線進度（獨立於頂部中央，絕不壓邊） -->
-      <div id="top-center-hud">
-        <div id="radio-banner">
-          <div class="radio-station-tag">
-            <div class="eq-bars"><span></span><span></span><span></span></div>
-            FM 98.7
-          </div>
-          <div class="radio-ticker-wrap">
-            <div id="radio-subtitle">📻 歡迎收聽 FM 98.7 水公司之聲！溫馨提醒：嚴禁騎乘改裝渦輪辦公椅於營業大廳甩尾...</div>
-          </div>
-        </div>
-
-        <div id="mission-banner">
-          <div id="mission-title">🔥 支線挑戰進行中</div>
-          <div id="mission-progress">進度：0 / 15 ｜ 60.0 秒</div>
-        </div>
-
-        <div id="combo-banner">🎳 STRIKE! 全倒連擊 +$1,500</div>
+      <!-- Top-Center Performance Telemetry & GTA Toast -->
+      <div class="hud-center-col">
+        <div id="telemetry-pill">60 FPS</div>
+        <div id="gta-toast"></div>
       </div>
 
-      <!-- 右欄：功能按鈕 + 5 顆通緝星星 + 公物損失 + 體力條 + 武器卡 -->
-      <div id="top-right-hud">
-        <div class="right-utility-row">
-          <button class="mini-btn" id="btn-cycle-cam" title="切換視角 (V)">📷 近距</button>
-          <button class="mini-btn" id="btn-toggle-touch">📱 觸控</button>
-          <button class="mini-btn" id="btn-open-help">❓ 說明</button>
-          <button class="mini-btn" id="btn-toggle-audio">🔊</button>
+      <!-- Top-Right Cash, Health, Controls & Speedometer -->
+      <div class="hud-right-col">
+        <div class="utility-btns">
+          <button class="hud-btn" id="btn-cam-cycle" type="button" aria-label="切換視角">📷 標準</button>
+          <button class="hud-btn" id="btn-audio-toggle" type="button" aria-label="音效開關">🔊</button>
+          <button class="hud-btn" id="btn-fullscreen" type="button" aria-label="全螢幕">⛶</button>
+          <button class="hud-btn" id="btn-open-settings" type="button" aria-label="開啟設定">⚙️</button>
         </div>
 
-        <div id="wanted-stars-box">
-          <div class="stars-row" id="stars-row">
-            <span class="wanted-star" data-star="1">★</span>
-            <span class="wanted-star" data-star="2">★</span>
-            <span class="wanted-star" data-star="3">★</span>
-            <span class="wanted-star" data-star="4">★</span>
-            <span class="wanted-star" data-star="5">★</span>
-          </div>
-          <div id="wanted-unit-label">目前無通緝</div>
+        <div id="hud-cash-val">$0</div>
+
+        <div class="gta-stat-bars">
+          <div class="stat-track"><div class="stat-fill hp"></div></div>
+          <div class="stat-track"><div class="stat-fill armor"></div></div>
         </div>
 
-        <div id="damage-cash-box">
-          <span class="label">公物損失</span>$<span id="damage-cash-val">0</span>
-        </div>
-
-        <div class="bars-box">
-          <div class="stat-row">
-            <span class="stat-name">❤️ 體力</span>
-            <div class="bar-track"><div class="bar-fill" id="hp-bar-fill"></div></div>
+        <div id="drive-status-panel">
+          <div class="drive-title-row">
+            <span id="drive-vehicle-name">台灣小黃計程車</span>
+            <span id="drive-siren-badge">🚨 警笛</span>
           </div>
-          <div class="stat-row">
-            <span class="stat-name">☕ 超頻</span>
-            <div class="bar-track"><div class="bar-fill" id="caffeine-bar-fill"></div></div>
+          <div class="speed-readout">
+            <span id="drive-speed-val">0</span>
+            <span class="speed-unit">KM/H</span>
           </div>
-          <div class="stat-row" id="arrest-row">
-            <span class="stat-name" style="color:#60a5fa;">🚨 逮捕</span>
-            <div class="bar-track"><div class="bar-fill" id="arrest-bar-fill"></div></div>
-          </div>
-        </div>
-
-        <div id="equipped-weapon-card" title="點擊或按住 Q 開啟武器輪盤">
-          <span id="equipped-weapon-icon">🔧</span>
-          <div class="weapon-meta">
-            <span id="equipped-weapon-name">2. 大號管鉗</span>
-            <span id="equipped-weapon-desc">可全壘打反擊退件公文</span>
+          <div class="veh-hp-track">
+            <div id="drive-hp-fill"></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 中央準星與互動提示 -->
     <div id="crosshair"></div>
-    <div id="interaction-prompt">按 <span class="key-pill">F</span> 搶奪駕駛</div>
-  </div>
+    <div id="interaction-prompt"></div>
 
-  <!-- 修復二：手機雙手觸控介面 (z-index: 25) -->
-  <div id="touch-controls">
-    <!-- 左下角虛擬類比搖桿 (120px底座 + 52px發光搖桿頭，支援多點觸控) -->
-    <div id="joystick-zone">
-      <div id="joystick-knob"></div>
-    </div>
-
-    <!-- 右下角步行動作按鈕組 (5顆互不重疊) -->
-    <div class="touch-btn-group" id="touch-walk-btns">
-      <button class="touch-btn primary-atk" id="tbtn-attack">⚔️<span>攻擊/射擊</span></button>
-      <button class="touch-btn btn-jump" id="tbtn-jump">🦘<span>跳躍</span></button>
-      <button class="touch-btn btn-hijack" id="tbtn-hijack">🚗<span>上車(F)</span></button>
-      <button class="touch-btn btn-wheel" id="tbtn-wheel">🎡<span>輪盤(Q)</span></button>
-      <button class="touch-btn btn-special" id="tbtn-special">☕<span>咖啡(E)</span></button>
-    </div>
-
-    <!-- 右下角駕駛載具按鈕組 -->
-    <div class="touch-btn-group" id="touch-drive-btns">
-      <button class="touch-btn primary-atk" id="tbtn-gas">🚀<span>油門</span></button>
-      <button class="touch-btn btn-jump" id="tbtn-brake">🛞<span>倒車/煞車</span></button>
-      <button class="touch-btn btn-hijack" id="tbtn-exit">🚪<span>下車(F)</span></button>
-      <button class="touch-btn btn-wheel" id="tbtn-veh-atk">🌊<span>水砲射擊</span></button>
+    <div class="desktop-hint">
+      點擊畫面鎖定 360° 滑鼠視角 ｜ <b>WASD</b> 移動/駕駛 ｜ <b>Shift</b> 衝刺 ｜ <b>Space</b> 跳躍/手煞甩尾 ｜ <b>F</b> 上下車 ｜ <b>H</b> 喇叭/警笛 ｜ <b>右鍵</b> 過肩瞄準 ｜ <b>V</b> 切視角 ｜ <b>Esc</b> 設定
     </div>
   </div>
 
-  <!-- GTA 8格圓形武器輪盤 -->
-  <div id="weapon-wheel-overlay">
-    <div class="wheel-container" id="wheel-slots-mount">
-      <div class="wheel-center-info">
-        <div id="wheel-center-icon">🔧</div>
-        <div id="wheel-center-title">大號管鉗</div>
-        <div id="wheel-center-desc">抓準時機揮擊可將主管丟來的「退件公文」全壘打反擊回去！</div>
-        <div style="margin-top:5px;font-size:10px;color:#38bdf8;">子彈時間 0.2x 啟動中</div>
+  <!-- GTA Mobile Multi-Touch Control Layer -->
+  <div id="touch-layer">
+    <!-- Left 45% Floating Analog Joystick Zone -->
+    <div id="touch-left-zone">
+      <div id="floating-joy-ring">
+        <div id="floating-joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right 55% Free 360° Camera Rotation Zone -->
+    <div id="touch-right-look-zone"></div>
+
+    <!-- GTA Driving Left/Right Steer Buttons (Default Mobile Driving Mode) -->
+    <div id="touch-drive-steer-btns">
+      <button class="steer-btn" id="tbtn-steer-left" type="button" aria-label="向左轉">◀</button>
+      <button class="steer-btn" id="tbtn-steer-right" type="button" aria-label="向右轉">▶</button>
+    </div>
+
+    <!-- Bottom-Right Walking Action Buttons -->
+    <div class="touch-action-cluster" id="touch-walk-actions">
+      <button class="gta-touch-btn primary" id="tbtn-attack" type="button" aria-label="揮擊管鉗">🔧<span>揮擊</span></button>
+      <button class="gta-touch-btn" id="tbtn-jump" type="button" aria-label="跳躍">🦘<span>跳躍</span></button>
+      <button class="gta-touch-btn" id="tbtn-sprint" type="button" aria-label="衝刺">⚡<span>衝刺</span></button>
+      <button class="gta-touch-btn" id="tbtn-aim" type="button" aria-label="過肩瞄準">🎯<span>瞄準</span></button>
+      <button class="gta-touch-btn" id="tbtn-hijack" type="button" aria-label="上車">🚗<span>搶車</span></button>
+    </div>
+
+    <!-- Bottom-Right Driving Action Buttons (Auto-Switches on Vehicle Entry) -->
+    <div class="touch-action-cluster" id="touch-drive-actions" style="display: none;">
+      <button class="gta-touch-btn gas" id="tbtn-gas" type="button" aria-label="油門">🚀<span>油門</span></button>
+      <button class="gta-touch-btn brake" id="tbtn-brake" type="button" aria-label="煞車倒車">🛞<span>煞車</span></button>
+      <button class="gta-touch-btn" id="tbtn-drift" type="button" aria-label="手煞甩尾">🔥<span>甩尾</span></button>
+      <button class="gta-touch-btn" id="tbtn-horn" type="button" aria-label="喇叭或警笛">📢<span>喇叭</span></button>
+      <button class="gta-touch-btn" id="tbtn-exit-car" type="button" aria-label="下車">🚪<span>下車</span></button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" role="dialog" aria-modal="true" aria-label="遊戲設定">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h2>⚙️ 罪惡營業處 v2.0 設定</h2>
+        <button class="hud-btn" id="btn-close-settings" type="button" aria-label="關閉設定">✖</button>
+      </div>
+
+      <label class="setting-row">
+        <span>畫質模式（手機保底 60fps）</span>
+        <select id="set-quality">
+          <option value="auto">自動 60fps 調節</option>
+          <option value="high">高畫質（陰影 1024）</option>
+          <option value="medium">中畫質（陰影 512）</option>
+          <option value="low">極速流暢（關閉陰影）</option>
+        </select>
+      </label>
+
+      <label class="setting-row">
+        <span>手機開車轉向方式</span>
+        <select id="set-steer-mode">
+          <option value="buttons">GTA 經典左右按鍵（預設）</option>
+          <option value="joystick">左手浮動類比搖桿</option>
+        </select>
+      </label>
+
+      <label class="setting-row">
+        <span>鏡頭靈敏度（<span id="set-cam-sens-val">1.0x</span>）</span>
+        <input id="set-cam-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </label>
+
+      <label class="setting-row">
+        <span>強制顯示手機雙手觸控介面</span>
+        <input id="set-force-touch" type="checkbox" />
+      </label>
+
+      <label class="setting-row">
+        <span>顯示 FPS／Draw Calls 效能監測</span>
+        <input id="set-show-telemetry" type="checkbox" checked />
+      </label>
+
+      <div class="setting-actions">
+        <button class="btn-accent" id="btn-reset-vehicles" type="button">🔧 一鍵修車＆重置全部載具與玻璃門</button>
       </div>
     </div>
   </div>
 
-  <!-- 手機版 ❓ 說明彈窗 -->
-  <div id="help-modal">
-    <div class="help-modal-card">
-      <h3>
-        <span>📖 罪惡營業處・大亂鬥說明</span>
-        <button class="mini-btn" id="btn-close-help">✖ 關閉</button>
-      </h3>
-      <p><b>💻 電腦操作：</b><span class="key-pill">WASD</span> 移動/駕駛、<span class="key-pill">Space</span> 跳躍/甩尾、<span class="key-pill">左鍵</span> 攻擊/水砲、<span class="key-pill">按住 Q</span> 武器輪盤、<span class="key-pill">F</span> 搶車/支線、<span class="key-pill">E</span> 喝咖啡/引爆微波爐 C4。</p>
-      <p style="margin-top:8px;"><b>📱 手機觸控：</b>左下角搖桿移動，右下角按鈕攻擊、跳躍、上車、切換武器輪盤與喝咖啡超頻（支援雙手多點觸控）。</p>
-      <p style="margin-top:8px;color:#38bdf8;"><b>⚡ 水＋電連鎖反應：</b>打破「桶裝水飲水機」漫出水灘後，再砸爛旁邊的「電腦主機或延長線」，整片水灘會閃爍金色電弧讓追兵集體麻痺倒地！</p>
-      <div class="quick-action-row" style="margin-top:12px;">
-        <button class="mini-btn" id="btn-modal-add-star">⭐ 測試 +1 通緝星</button>
-        <button class="mini-btn" id="btn-modal-clear-star">🕊️ 消除通緝星</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 直向握持防呆提示遮罩 -->
-  <div id="portrait-guard">
-    <div class="rotate-icon">📱🔄</div>
-    <h2>請將手機橫向握持</h2>
-    <p>橫向遊玩可獲得最佳 3D 營業處視野與雙手虛擬搖桿操作體驗！</p>
-    <button id="btn-dismiss-portrait">仍要直向遊玩</button>
-  </div>
-
-  <!-- GTA 經典全螢幕慢動作結算畫面 -->
-  <div id="gta-overlay">
-    <div class="gta-banner-stripe">
-      <div id="gta-overlay-title">過勞昏倒 (OVERWORKED)</div>
-      <div id="gta-overlay-subtitle">你的肝指數已達極限，被送往茶水間強制休息...</div>
-      <button id="gta-respawn-btn">⚡ 一鍵原地復活繼續大鬧</button>
-    </div>
-  </div>
-
-  <script type="module" src="js/main.js?v=3"></script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
