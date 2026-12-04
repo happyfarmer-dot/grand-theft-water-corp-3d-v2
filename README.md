@@ -2,8 +2,9 @@
 
 受《俠盜獵車手（GTA）》手機版啟發的 **次世代 3D 沙盒動作惡搞網頁遊戲**。從 v1.0 全面升級為 **Vite + TypeScript + Three.js（黃金午後 PBR 渲染）+ Rapier3D WASM（四輪懸吊載具與角色物理）+ 全開源 CC0 GLB 骨骼模型管線**，純網頁零安裝即開即玩，鎖定手機瀏覽器穩定 60fps。
 
-- **線上試玩（GitHub Pages）**：https://happyfarmer-dot.github.io/grand-theft-water-corp-3d/
-- **舊版 v1.0 保留標籤**：`git tag v1.0`
+- **v2.0 線上試玩（GitHub Pages）**：https://happyfarmer-dot.github.io/grand-theft-water-corp-3d-v2/
+- **v2.0 GitHub 倉庫**：https://github.com/happyfarmer-dot/grand-theft-water-corp-3d-v2
+- **舊版 v1.0 保留標籤與原倉庫**：`git tag v1.0`（[grand-theft-water-corp-3d](https://github.com/happyfarmer-dot/grand-theft-water-corp-3d)）
 
 ---
 
